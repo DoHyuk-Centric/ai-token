@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 토큰 사용량</title>
+<meta name="description" content="Claude Code·Codex로 쓴 AI 토큰 사용량 기록">
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#f7f7f5; --card:#ffffff; --text:#1f1f1d; --muted:#6b6b66; --line:#e4e4df; --grid:#ecece8;
+    --accent:#257de0; --hero-from:#e9f1fc; --hero-to:#ffffff;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg:#161615; --card:#21211f; --text:#ececea; --muted:#a3a39e; --line:#34342f; --grid:#2c2c29;
+      --accent:#338ced; --hero-from:#1b2636; --hero-to:#21211f;
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#161615; --card:#21211f; --text:#ececea; --muted:#a3a39e; --line:#34342f; --grid:#2c2c29;
+    --accent:#338ced; --hero-from:#1b2636; --hero-to:#21211f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif; line-height:1.5; }
+  main { max-width:880px; margin:0 auto; padding:36px 16px 56px; }
+  h1 { font-size:1.6rem; margin:0; letter-spacing:-0.01em; }
+  h2 { font-size:1.08rem; margin:0; }
+  h3 { font-size:.9rem; margin:22px 0 10px; color:var(--muted); font-weight:600; }
+  .sub { color:var(--muted); margin:4px 0 0; }
+  section { margin-top:36px; }
+  .section-head { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); padding:6px 12px; }
+  button:disabled { opacity:.45; cursor:default; }
+  .tabs { display:flex; gap:4px; }
+  .tabs button[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:var(--text); }
+  a { color:var(--accent); }
+
+  .hero { margin-top:24px; padding:28px 24px; background:linear-gradient(135deg,var(--hero-from),var(--hero-to)); }
+  .hero .label { color:var(--muted); font-size:.95rem; }
+  .hero .big { font-size:clamp(2.6rem, 9vw, 4rem); font-weight:800; letter-spacing:-0.03em; line-height:1.1; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+  .hero .exact { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:20px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat .label { color:var(--muted); font-size:.8rem; }
+  .stat .value { font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums; }
+
+  .day-nav { display:flex; gap:4px; align-items:center; }
+  .day-nav input { font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); padding:5px 8px; }
+  .columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:0 28px; }
+
+  .bar-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .bar-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:baseline; }
+  .bar-list .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
+  .bar-list .name small, .bar-list .value small { color:var(--muted); margin-left:6px; }
+  .bar-list .value { font-size:.9rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bar-list .track { grid-column:1 / -1; display:flex; gap:2px; height:10px; }
+  .bar-list .seg { height:100%; min-width:2px; background:var(--accent); }
+  .bar-list .seg:first-child { border-radius:2px 0 0 2px; }
+  .bar-list .seg:last-child { border-radius:0 4px 4px 0; }
+  .bar-list .seg:only-child { border-radius:2px 4px 4px 2px; }
+  .empty { color:var(--muted); font-size:.9rem; }
+
+  .legend { display:flex; flex-wrap:wrap; gap:12px; list-style:none; padding:0; margin:0 0 8px; font-size:.85rem; }
+  .legend i, .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  .chart { position:relative; }
+  .chart svg { display:block; width:100%; height:auto; }
+  .chart .axis { fill:var(--muted); font-size:11px; }
+  .chart .gridline { stroke:var(--grid); stroke-width:1; }
+  .chart .hit { fill:transparent; }
+  .chart .hit:hover, .chart .hit.active { fill:var(--text); fill-opacity:.06; }
+  .tooltip { position:absolute; pointer-events:none; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:.82rem; box-shadow:0 4px 14px rgba(0,0,0,.12); white-space:nowrap; display:none; }
+  .tooltip strong { display:block; margin-bottom:2px; }
+  .tooltip .row { display:flex; justify-content:space-between; gap:16px; font-variant-numeric:tabular-nums; }
+
+  .table-wrap { overflow-x:auto; padding:0; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:9px 14px; border-bottom:1px solid var(--line); text-align:left; font-size:.9rem; }
+  tr:last-child td { border-bottom:none; }
+  th { color:var(--muted); font-weight:600; }
+  .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+  .api-list { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+  .api-list li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; font-size:.88rem; }
+  .api-list code { word-break:break-all; }
+  .api-list span { color:var(--muted); }
+  .badge-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
+  .status { color:var(--muted); font-size:.85rem; min-height:1.3em; margin:8px 0 0; }
+  footer { color:var(--muted); font-size:.85rem; margin-top:40px; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">AI 토큰 사용량</h1>
+    <p class="sub" id="subtitle"></p>
+  </header>
+
+  <div class="card hero">
+    <div class="label" id="hero-label">지금까지 사용한 AI 토큰</div>
+    <div class="big" id="hero-total">–</div>
+    <div class="exact" id="hero-exact"></div>
+    <div class="stats" id="hero-stats"></div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <h2>하루 사용량</h2>
+      <div class="day-nav">
+        <button id="day-prev" aria-label="이전 사용일">◀</button>
+        <input type="date" id="day-date" aria-label="날짜 선택">
+        <button id="day-next" aria-label="다음 사용일">▶</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stats" id="day-stats" style="margin-top:0"></div>
+      <div class="columns">
+        <div><h3>토큰 종류</h3><ol class="bar-list" id="day-types"></ol></div>
+        <div><h3>모델</h3><ol class="bar-list" id="day-models"></ol></div>
+      </div>
+      <div id="day-projects-block"><h3>프로젝트</h3><ol class="bar-list" id="day-projects"></ol></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>기간별 사용량</h2>
+      <div class="tabs" id="period-tabs">
+        <button data-period="all" aria-pressed="true">전체</button>
+        <button data-period="90d" aria-pressed="false">90일</button>
+        <button data-period="30d" aria-pressed="false">30일</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">일별</h3>
+      <ul class="legend" id="legend"></ul>
+      <div class="chart" id="chart"><div class="tooltip" id="tooltip"></div></div>
+      <div class="columns">
+        <div><h3>모델별</h3><ol class="bar-list" id="model-bars"></ol></div>
+        <div id="project-block"><h3>프로젝트별</h3><ol class="bar-list" id="project-bars"></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>월별 사용량</h2></div>
+    <div class="card table-wrap"><table id="month-table"></table></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>데이터 가져가기</h2></div>
+    <div class="card">
+      <p class="sub" style="margin-top:0">모든 숫자는 JSON 파일로도 공개되어 있습니다. 형식은 매번 같습니다.</p>
+      <ul class="api-list" id="api-list"></ul>
+      <div class="badge-row">
+        <img id="badge" alt="AI 토큰 배지">
+        <button id="copy-badge">배지 Markdown 복사</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

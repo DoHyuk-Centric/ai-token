@@ -1,0 +1,12 @@
+# 내 사용 기록 (작업 폴더 경로·세션 제목 포함) — 올리지 않는다
+data/
+out/
+
+# 공개 사이트 결과물 — gh-pages 브랜치로만 올린다 (npm run publish:site)
+site-dist/
+
+# 공개 사이트 설정 (숨길 프로젝트 이름이 들어 있을 수 있음). 예시는 site.config.example.json
+site.config.json
+
+node_modules/
+.claude/settings.local.json

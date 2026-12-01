@@ -1,0 +1,19 @@
+{
+  "name": "ai-usage-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude Code / Codex 토큰 사용량을 매일 모아 누적 기록과 보고서를 만든다",
+  "type": "module",
+  "scripts": {
+    "track": "node --disable-warning=ExperimentalWarning src/track.mjs",
+    "report": "node --disable-warning=ExperimentalWarning src/track.mjs --report-only",
+    "serve": "node --disable-warning=ExperimentalWarning src/serve.mjs",
+    "backfill": "node --disable-warning=ExperimentalWarning src/backfill.mjs",
+    "build:site": "node --disable-warning=ExperimentalWarning src/build-site.mjs",
+    "preview:site": "node --disable-warning=ExperimentalWarning src/preview-site.mjs",
+    "publish:site": "node --disable-warning=ExperimentalWarning src/publish-site.mjs"
+  },
+  "engines": {
+    "node": ">=22.15"
+  }
+}
